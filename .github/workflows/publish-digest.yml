@@ -53,10 +53,14 @@ jobs:
             --output-dir docs/digests \
             --workflow-run-json "$RUNNER_TEMP/guildmas-run.json"
 
+      - name: Configure Git credentials
+        run: git config --global credential.helper store
+
       - name: Commit and push digest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          printf 'protocol=https\nhost=github.com\nusername=x-access-token\npassword=%s\n' "$GH_TOKEN" | git credential approve
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/digests
@@ -66,3 +70,9 @@ jobs:
           fi
           git commit -m "docs: publish Guildmas TODO digest"
           git push origin "HEAD:${{ github.event.repository.default_branch }}"
+          git credential reject <<EOF
+          protocol=https
+          host=github.com
+          username=x-access-token
+          password=$GH_TOKEN
+          EOF

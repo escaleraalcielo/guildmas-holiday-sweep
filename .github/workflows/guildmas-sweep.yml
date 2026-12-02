@@ -3,6 +3,8 @@ name: Guildmas Holiday TODO Sweep
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+  pull_request_review:
+    types: [submitted]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +16,7 @@ concurrency:
 
 jobs:
   sweep:
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ !github.event.pull_request.draft && (github.event_name != 'pull_request_review' || github.event.review.state == 'approved') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

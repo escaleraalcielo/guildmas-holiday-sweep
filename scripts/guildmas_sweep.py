@@ -154,6 +154,8 @@ def git_event(root: Path, event_path: str | None) -> dict[str, object]:
         pr = payload.get("pull_request", {})
         repo = payload.get("repository", {})
         number = payload.get("number")
+        if not number and isinstance(payload.get("pull_request"), dict):
+            number = payload.get("pull_request", {}).get("number")
         if not isinstance(pr, dict):
             return {}
         result: dict[str, object] = {}
