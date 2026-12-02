@@ -1,0 +1,68 @@
+name: Publish Guildmas Digest
+
+on:
+  workflow_run:
+    workflows: ["Guildmas Holiday TODO Sweep"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-guildmas-digest
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Download digest artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: guildmas-todo-digest-${{ github.event.workflow_run.id }}
+          path: reports
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Publish HTML showcase
+        env:
+          EVENT_JSON: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          run = json.loads(os.environ["EVENT_JSON"])
+          if run.get("event") not in {"pull_request", "workflow_dispatch"}:
+              raise SystemExit(f"Unsupported event: {run.get('event')}")
+          Path(os.environ["RUNNER_TEMP"], "guildmas-run.json").write_text(
+              json.dumps(run), encoding="utf-8"
+          )
+          PY
+          python scripts/publish_digest.py \
+            --artifact-dir reports \
+            --output-dir docs/digests \
+            --workflow-run-json "$RUNNER_TEMP/guildmas-run.json"
+
+      - name: Commit and push digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/digests
+          if git diff --cached --quiet; then
+            echo "Digest is unchanged."
+            exit 0
+          fi
+          git commit -m "docs: publish Guildmas TODO digest"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"

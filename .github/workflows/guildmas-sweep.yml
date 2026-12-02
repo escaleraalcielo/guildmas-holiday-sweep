@@ -1,0 +1,74 @@
+name: Guildmas Holiday TODO Sweep
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guildmas-sweep-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sweep:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Generate privacy-safe digest
+        env:
+          EVENT_JSON: ${{ toJSON(github.event) }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          event = json.loads(os.environ["EVENT_JSON"])
+          Path(os.environ["RUNNER_TEMP"], "guildmas-event.json").write_text(
+              json.dumps(event), encoding="utf-8"
+          )
+          PY
+          python scripts/guildmas_sweep.py \
+            --root . \
+            --output-dir reports \
+            --event-path "$RUNNER_TEMP/guildmas-event.json"
+
+      - name: Verify generated report
+        run: |
+          python -m json.tool reports/guildmas-todo-digest.json > /dev/null
+          test -s reports/guildmas-todo-digest.md
+          grep -q '^# Guildmas Holiday TODO Sweep$' reports/guildmas-todo-digest.md
+
+      - name: Upload digest artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: guildmas-todo-digest-${{ github.run_id }}
+          path: |
+            reports/guildmas-todo-digest.md
+            reports/guildmas-todo-digest.json
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: false
+
+      - name: Publish digest to job summary
+        if: always()
+        run: |
+          if [ -f reports/guildmas-todo-digest.md ]; then
+            cat reports/guildmas-todo-digest.md >> "$GITHUB_STEP_SUMMARY"
+          fi

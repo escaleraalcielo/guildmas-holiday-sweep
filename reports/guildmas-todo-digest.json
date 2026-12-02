@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "event": "Guildmas Holiday TODO Sweep",
+  "generated_at": "2026-12-02T19:14:54+00:00",
+  "trigger": {},
+  "summary": {
+    "total": 0,
+    "nice": 0,
+    "naughty": 0
+  },
+  "items": [],
+  "warnings": [],
+  "privacy": {
+    "source_contents_published": false,
+    "redaction": "credential-shaped values replaced with [REDACTED]",
+    "scan_limit": 200
+  }
+}
