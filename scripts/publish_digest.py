@@ -155,6 +155,7 @@ def main() -> int:
         raise ValueError("Only successful runs may publish")
     html_page = render_page(report, run)
     atomic_write(args.output_dir / "index.html", html_page)
+    atomic_write(args.output_dir.parent / "index.html", html_page)
     index_lines = [
         "# Guildmas TODO Digests",
         "",
