@@ -36,3 +36,18 @@ The workflow has read-only repository permissions, does not persist checkout cre
 Proof of a successful run: see the latest successful **Guildmas Holiday TODO Sweep** run in GitHub Actions, or open the repository's **Guildmas TODO Digests** page after the first report is published.
 
 Share with `#Guildmas`, `@FactoryDevs`, and `@factory`.
+
+## GitHub Actions is disabled
+
+As of 2026-12-22, these workflows are disabled to stay within the free Actions tier, with no paid usage:
+
+- `.github/workflows/guildmas-sweep.yml`
+- `.github/workflows/publish-digest.yml`
+
+No checks, scheduled jobs, deployments or releases run from them. Run tests and builds locally, and don't wait for CI.
+The workflow files are unchanged. To turn them back on:
+
+```sh
+gh workflow enable guildmas-sweep.yml -R escaleraalcielo/guildmas-holiday-sweep
+gh workflow enable publish-digest.yml -R escaleraalcielo/guildmas-holiday-sweep
+```
